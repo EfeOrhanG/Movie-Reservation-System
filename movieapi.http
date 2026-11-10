@@ -1,0 +1,89 @@
+@movieapi_HostAddress = http://localhost:5125
+@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vdmllIEFwcCBVc2VyIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiVXNlciIsIm5iZiI6MTc5NDM1MTIwOCwiZXhwIjoxNzk0MzU0ODA4LCJpc3MiOiJNb3ZpZUFQSSIsImF1ZCI6Ik1vdmllQ2xpZW50In0.XVzWlSBj3_F5UC4Kn7Z062VfOt5nGo3n7itfwZcHjhg
+
+### Test database connection
+GET {{movieapi_HostAddress}}/api/database/test
+Accept: application/json
+
+###
+
+@movieId = 1
+@movieImage = film.png
+
+### List movies
+GET {{movieapi_HostAddress}}/api/movies
+Accept: application/json
+
+### Get a movie
+GET {{movieapi_HostAddress}}/api/movies/{{movieId}}
+Accept: application/json
+
+### Create a movie (the current movie.png sample contains WebP data)
+POST {{movieapi_HostAddress}}/api/movies
+Content-Type: multipart/form-data; boundary=MovieBoundary
+
+--MovieBoundary
+Content-Disposition: form-data; name="Name"
+
+Example Movie
+--MovieBoundary
+Content-Disposition: form-data; name="Description"
+
+Movie description
+--MovieBoundary
+Content-Disposition: form-data; name="Rate"
+
+8.5
+--MovieBoundary
+Content-Disposition: form-data; name="Image"; filename="movie.png"
+Content-Type: image/png
+
+< {{movieImage}}
+--MovieBoundary--
+
+### Update a movie (the image part can be omitted to keep the current image)
+PUT {{movieapi_HostAddress}}/api/movies/{{movieId}}
+Content-Type: multipart/form-data; boundary=MovieBoundary
+
+--MovieBoundary
+Content-Disposition: form-data; name="Name"
+
+Breaking Bad
+--MovieBoundary
+Content-Disposition: form-data; name="Description"
+
+Updated movie description
+--MovieBoundary
+Content-Disposition: form-data; name="Rate"
+
+9
+--MovieBoundary--
+
+### Delete a movie
+DELETE {{movieapi_HostAddress}}/api/movies/{{movieId}}
+
+### Register a user
+POST {{movieapi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Movie App User",
+  "email": "user@example.com",
+  "password": "ChangeThisPassword123!"
+}
+
+### Login
+POST {{movieapi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "ChangeThisPassword123!"
+}
+
+### Get authenticated profile
+GET {{movieapi_HostAddress}}/api/auth/profile
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+###
