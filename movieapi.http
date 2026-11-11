@@ -9,6 +9,9 @@ Accept: application/json
 
 @movieId = 1
 @movieImage = film.png
+@categoryId = 1
+@hallId = 1
+@sessionId = 1
 
 ### List movies
 GET {{movieapi_HostAddress}}/api/movies
@@ -86,4 +89,39 @@ GET {{movieapi_HostAddress}}/api/auth/profile
 Authorization: Bearer {{authToken}}
 Accept: application/json
 
-###
+### Get movies by category
+GET {{movieapi_HostAddress}}/api/categories/{{categoryId}}/movies
+Accept: application/json
+
+### Get all categories 
+
+GET {{movieapi_HostAddress}}/api/categories
+Accept: application/json
+
+### List cinema halls and capacities
+GET {{movieapi_HostAddress}}/api/halls
+Accept: application/json
+
+### List seats in a cinema hall
+GET {{movieapi_HostAddress}}/api/halls/{{hallId}}/seats
+Accept: application/json
+
+### List all movie sessions
+GET {{movieapi_HostAddress}}/api/sessions
+Accept: application/json
+
+### Filter sessions by movie
+GET {{movieapi_HostAddress}}/api/sessions?movieId={{movieId}}
+Accept: application/json
+
+### Filter sessions by date (YYYY-MM-DD)
+GET {{movieapi_HostAddress}}/api/sessions?date=2026-11-11
+Accept: application/json
+
+### Get a movie session
+GET {{movieapi_HostAddress}}/api/sessions/{{sessionId}}
+Accept: application/json
+
+### Get occupied seat IDs for a movie session
+GET {{movieapi_HostAddress}}/api/sessions/{{sessionId}}/occupied-seats
+Accept: application/json

@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MovieAPI.Data;
+using MovieAPI.DTOs.Categories;
 using MovieAPI.DTOs.Movies;
 using MovieAPI.Models;
 
@@ -21,6 +23,44 @@ public sealed class MoviesController(
     {
         var movies = await dbContext.Movies
             .AsNoTracking()
+            .OrderBy(movie => movie.Id)
+            .Select(movie => new MovieResponse(
+                movie.Id,
+                movie.Name,
+                movie.Description,
+                movie.ImagePath,
+                movie.Rate,
+                movie.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+        return Ok(movies);
+    }
+
+    [HttpGet("/api/categories")]
+    [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<CategoryResponse>>> GetCategories(CancellationToken cancellationToken)
+    {
+        var categories = await dbContext.Categories
+            .AsNoTracking()
+            .OrderBy(category => category.Id)
+            .Select(category => new CategoryResponse(
+                category.Id,
+                category.Name,
+                category.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+        return Ok(categories);
+    }
+
+    [HttpGet("/api/categories/{id:int}/movies")]
+    [ProducesResponseType<List<MovieResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<MovieResponse>>> GetMoviesByCategory(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var movies = await dbContext.Movies
+            .AsNoTracking()
+            .Where(movie => movie.MovieCategories.Any(movieCategory => movieCategory.CategoryId == id))
             .OrderBy(movie => movie.Id)
             .Select(movie => new MovieResponse(
                 movie.Id,
@@ -55,6 +95,7 @@ public sealed class MoviesController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<MovieResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -98,6 +139,7 @@ public sealed class MoviesController(
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -154,6 +196,7 @@ public sealed class MoviesController(
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
