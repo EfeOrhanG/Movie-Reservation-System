@@ -85,11 +85,12 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
         var seatIds = await dbContext.ReservationDetails
             .AsNoTracking()
             .Where(detail => detail.Reservation.MovieSessionId == sessionId)
+            .Where(detail => detail.Reservation.Status == "Active")
             .Select(detail => detail.SeatId)
             .Distinct()
             .OrderBy(seatId => seatId)
             .ToListAsync(cancellationToken);
 
-        return Ok(seatIds);
+        return Ok(seatIds); 
     }
 }

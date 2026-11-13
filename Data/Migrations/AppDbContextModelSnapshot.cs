@@ -260,7 +260,7 @@ namespace MovieAPI.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Rezervations", (string)null);
+                    b.ToTable("Reservations", (string)null);
                 });
 
             modelBuilder.Entity("MovieAPI.Models.ReservationDetail", b =>
@@ -274,7 +274,7 @@ namespace MovieAPI.Data.Migrations
 
                     b.Property<int>("ReservationId")
                         .HasColumnType("int")
-                        .HasColumnName("rezervation_id");
+                        .HasColumnName("reservation_id");
 
                     b.Property<int>("SeatId")
                         .HasColumnType("int")
@@ -287,7 +287,7 @@ namespace MovieAPI.Data.Migrations
                     b.HasIndex("ReservationId", "SeatId")
                         .IsUnique();
 
-                    b.ToTable("rezerv_details", (string)null);
+                    b.ToTable("reserv_details", (string)null);
                 });
 
             modelBuilder.Entity("MovieAPI.Models.Seat", b =>

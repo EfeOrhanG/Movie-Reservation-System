@@ -119,7 +119,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Reservation>(entity =>
         {
-            entity.ToTable("Rezervations");
+            entity.ToTable("Reservations");
             entity.HasKey(reservation => reservation.Id);
             entity.Property(reservation => reservation.Id).HasColumnName("id");
             entity.Property(reservation => reservation.UserId).HasColumnName("user_id");
@@ -138,10 +138,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<ReservationDetail>(entity =>
         {
-            entity.ToTable("rezerv_details");
+            entity.ToTable("reserv_details");
             entity.HasKey(detail => detail.Id);
             entity.Property(detail => detail.Id).HasColumnName("id");
-            entity.Property(detail => detail.ReservationId).HasColumnName("rezervation_id");
+            entity.Property(detail => detail.ReservationId).HasColumnName("reservation_id");
             entity.Property(detail => detail.SeatId).HasColumnName("seat_id");
             entity.HasIndex(detail => new { detail.ReservationId, detail.SeatId }).IsUnique();
             entity.HasOne(detail => detail.Reservation)
