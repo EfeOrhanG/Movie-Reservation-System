@@ -1,5 +1,5 @@
 @movieapi_HostAddress = http://localhost:5125
-@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vdmllIEFwcCBVc2VyIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiVXNlciIsIm5iZiI6MTc5NDM1MTIwOCwiZXhwIjoxNzk0MzU0ODA4LCJpc3MiOiJNb3ZpZUFQSSIsImF1ZCI6Ik1vdmllQ2xpZW50In0.XVzWlSBj3_F5UC4Kn7Z062VfOt5nGo3n7itfwZcHjhg
+@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vdmllIEFwcCBVc2VyIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiVXNlciIsIm5iZiI6MTc5NDY4NTIzNiwiZXhwIjoxNzk0Njg4ODM2LCJpc3MiOiJNb3ZpZUFQSSIsImF1ZCI6Ik1vdmllQ2xpZW50In0.13KC9hNsBCMyfZIyWge6_nzkt80QKq-qtnMHKOw4uxo
 
 ### Test database connection
 GET {{movieapi_HostAddress}}/api/database/test
@@ -12,6 +12,9 @@ Accept: application/json
 @categoryId = 1
 @hallId = 1
 @sessionId = 1
+@seatId1 = 1
+@seatId2 = 2
+@reservationId = 1
 
 ### List movies
 GET {{movieapi_HostAddress}}/api/movies
@@ -76,6 +79,7 @@ Content-Type: application/json
 }
 
 ### Login
+# @name login
 POST {{movieapi_HostAddress}}/api/auth/login
 Content-Type: application/json
 
@@ -121,6 +125,31 @@ Accept: application/json
 ### Get a movie session
 GET {{movieapi_HostAddress}}/api/sessions/{{sessionId}}
 Accept: application/json
+
+### Create a reservation for multiple seats
+# Set sessionId and seatId values to IDs from an upcoming session and its hall.
+POST {{movieapi_HostAddress}}/api/reservations
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+Accept: application/json
+{
+  "movieSessionId": {{sessionId}},
+  "seatIds": [{{seatId1}}, {{seatId2}}]
+}
+
+### List my reservations
+GET {{movieapi_HostAddress}}/api/reservations/my
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Get a reservation by ID
+GET {{movieapi_HostAddress}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### Cancel a reservation (must be at least one hour before session start)
+PUT {{movieapi_HostAddress}}/api/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{authToken}}
 
 ### Get occupied seat IDs for a movie session
 GET {{movieapi_HostAddress}}/api/sessions/{{sessionId}}/occupied-seats
