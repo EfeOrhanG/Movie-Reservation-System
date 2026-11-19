@@ -33,7 +33,7 @@ public sealed class ReservationService(AppDbContext dbContext) : IReservationSer
         var session = await dbContext.MovieSessions
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                candidate => candidate.Id == request.MovieSessionId,
+                candidate => candidate.Id == request.MovieSessionId && !candidate.Movie.IsDeleted,
                 cancellationToken);
 
         if (session is null)

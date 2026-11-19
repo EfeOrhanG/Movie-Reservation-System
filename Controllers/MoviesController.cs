@@ -116,7 +116,8 @@ public sealed class MoviesController(
             Description = request.Description,
             ImagePath = imagePath ?? string.Empty,
             Rate = request.Rate,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            IsDeleted = false
         };
 
         dbContext.Movies.Add(movie);
@@ -209,9 +210,8 @@ public sealed class MoviesController(
             return NotFound();
         }
 
-        dbContext.Movies.Remove(movie);
+        movie.IsDeleted = true;
         await dbContext.SaveChangesAsync(cancellationToken);
-        DeleteStoredImage(movie.ImagePath);
 
         return NoContent();
     }

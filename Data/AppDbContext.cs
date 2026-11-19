@@ -43,6 +43,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(movie => movie.ImagePath).HasColumnName("image_path").HasMaxLength(500);
             entity.Property(movie => movie.Rate).HasColumnName("rate").HasPrecision(5, 2);
             entity.Property(movie => movie.CreatedAt).HasColumnName("created_at").HasColumnType("datetime");
+            entity.Property(movie => movie.IsDeleted).HasColumnName("IsDeleted").IsRequired();
+            entity.HasQueryFilter(movie => !movie.IsDeleted);
         });
 
         modelBuilder.Entity<Category>(entity =>

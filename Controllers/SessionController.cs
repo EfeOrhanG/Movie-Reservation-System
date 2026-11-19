@@ -18,6 +18,7 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
     {
         var sessions = dbContext.MovieSessions
             .AsNoTracking()
+            .Where(session => !session.Movie.IsDeleted)
             .AsQueryable();
 
         if (movieId.HasValue)
@@ -60,7 +61,7 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
     {
         var session = await dbContext.MovieSessions
             .AsNoTracking()
-            .Where(session => session.Id == id)
+            .Where(session => session.Id == id && !session.Movie.IsDeleted)
             .Select(session => new SessionResponse(
                 session.Id,
                 session.MovieId,

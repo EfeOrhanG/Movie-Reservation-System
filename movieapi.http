@@ -1,5 +1,5 @@
 @movieapi_HostAddress = http://localhost:5125
-@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vdmllIEFwcCBVc2VyIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiVXNlciIsIm5iZiI6MTc5NDY4NTIzNiwiZXhwIjoxNzk0Njg4ODM2LCJpc3MiOiJNb3ZpZUFQSSIsImF1ZCI6Ik1vdmllQ2xpZW50In0.13KC9hNsBCMyfZIyWge6_nzkt80QKq-qtnMHKOw4uxo
+@authToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vdmllIEFwcCBVc2VyIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJuYmYiOjE3OTUxMjY3NTIsImV4cCI6MTc5NTEzMDM1MiwiaXNzIjoiTW92aWVBUEkiLCJhdWQiOiJNb3ZpZUNsaWVudCJ9.Ke1Nsizbf_1v5V9cwyER-z0ZIlsNM0fkVFplOGjMx4o
 
 ### Test database connection
 GET {{movieapi_HostAddress}}/api/database/test
@@ -7,7 +7,7 @@ Accept: application/json
 
 ###
 
-@movieId = 1
+@movieId = 3
 @movieImage = film.png
 @categoryId = 1
 @hallId = 1
@@ -67,6 +67,8 @@ Content-Disposition: form-data; name="Rate"
 
 ### Delete a movie
 DELETE {{movieapi_HostAddress}}/api/movies/{{movieId}}
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 ### Register a user
 POST {{movieapi_HostAddress}}/api/auth/register

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +25,13 @@ if (Encoding.UTF8.GetByteCount(jwtOptions.Secret) < 32)
 var connectionString = builder.Configuration.GetConnectionString("MovieDatabase")
     ?? throw new InvalidOperationException("Connection string 'MovieDatabase' is not configured.");
 
+
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields =
+        Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.All;
+});
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 0))));
 builder.Services.AddScoped<IDatabaseConnectionService, DatabaseConnectionService>();
@@ -38,7 +47,7 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            RoleClaimType = "Role",
+            RoleClaimType = ClaimTypes.Role,
             ValidIssuer = jwtOptions.Issuer,
             ValidateAudience = true,
             ValidAudience = jwtOptions.Audience,
@@ -61,6 +70,20 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseHttpLogging();
 app.MapControllers();
+app.Use(async (context, next) =>
+{
+    var sw = Stopwatch.StartNew();
 
+    await next();
+
+    sw.Stop();
+
+    Console.WriteLine(
+        $"{context.Request.Method} " +
+        $"{context.Request.Path} " +
+        $"-> {context.Response.StatusCode} " +
+        $"({sw.ElapsedMilliseconds} ms)");
+});
 app.Run();
