@@ -1,13 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MovieAPI.Data;
 using MovieAPI.DTOs.Sessions;
+using MovieAPI.Services;
 
 namespace MovieAPI.Controllers;
 
 [ApiController]
 [Route("api/sessions")]
-public sealed class SessionController(AppDbContext dbContext) : ControllerBase
+public sealed class SessionController(ISessionService sessionService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<SessionResponse>>(StatusCodes.Status200OK)]
@@ -16,40 +16,8 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
         [FromQuery] DateOnly? date,
         CancellationToken cancellationToken)
     {
-        var sessions = dbContext.MovieSessions
-            .AsNoTracking()
-            .Where(session => !session.Movie.IsDeleted)
-            .AsQueryable();
-
-        if (movieId.HasValue)
-        {
-            sessions = sessions.Where(session => session.MovieId == movieId.Value);
-        }
-
-        if (date.HasValue)
-        {
-            var startOfDay = date.Value.ToDateTime(TimeOnly.MinValue);
-            var startOfNextDay = startOfDay.AddDays(1);
-            sessions = sessions.Where(session =>
-                session.StartTime >= startOfDay && session.StartTime < startOfNextDay);
-        }
-
-        var result = await sessions
-            .OrderBy(session => session.StartTime)
-            .ThenBy(session => session.Id)
-            .Select(session => new SessionResponse(
-                session.Id,
-                session.MovieId,
-                session.Movie.Name,
-                session.StartTime,
-                session.EndTime,
-                session.Price,
-                session.HallId,
-                session.Hall.Name,
-                session.Hall.Capacity))
-            .ToListAsync(cancellationToken);
-
-        return Ok(result);
+        var sessions = await sessionService.GetSessionsAsync(movieId, date, cancellationToken);
+        return Ok(sessions);
     }
 
     [HttpGet("{id:int}")]
@@ -59,20 +27,7 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        var session = await dbContext.MovieSessions
-            .AsNoTracking()
-            .Where(session => session.Id == id && !session.Movie.IsDeleted)
-            .Select(session => new SessionResponse(
-                session.Id,
-                session.MovieId,
-                session.Movie.Name,
-                session.StartTime,
-                session.EndTime,
-                session.Price,
-                session.HallId,
-                session.Hall.Name,
-                session.Hall.Capacity))
-            .SingleOrDefaultAsync(cancellationToken);
+        var session = await sessionService.GetSessionByIdAsync(id, cancellationToken);
 
         return session is null ? NotFound() : Ok(session);
     }
@@ -83,15 +38,43 @@ public sealed class SessionController(AppDbContext dbContext) : ControllerBase
         int sessionId,
         CancellationToken cancellationToken)
     {
-        var seatIds = await dbContext.ReservationDetails
-            .AsNoTracking()
-            .Where(detail => detail.Reservation.MovieSessionId == sessionId)
-            .Where(detail => detail.Reservation.Status == "Active")
-            .Select(detail => detail.SeatId)
-            .Distinct()
-            .OrderBy(seatId => seatId)
-            .ToListAsync(cancellationToken);
+        var seatIds = await sessionService.GetOccupiedSeatIdsAsync(sessionId, cancellationToken);
 
-        return Ok(seatIds); 
+        return Ok(seatIds);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<SessionResponse>> CreateSession(
+        [FromBody] SessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var session = await sessionService.CreateAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetSessionById), new { id = session.Id }, session);
+    }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SessionResponse>> UpdateSession(
+        int id,
+        [FromBody] SessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var session = await sessionService.UpdateAsync(id, request, cancellationToken);
+        return session is null ? NotFound() : Ok(session);
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteSession(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await sessionService.DeleteAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }
