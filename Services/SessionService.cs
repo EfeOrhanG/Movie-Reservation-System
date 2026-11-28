@@ -137,7 +137,8 @@ public sealed class SessionService(AppDbContext dbContext) : ISessionService
             .AnyAsync(reservation => reservation.MovieSessionId == id, cancellationToken);
         if (hasReservations)
         {
-            return false;
+            throw new SessionDeletionException(
+                "The movie session has reservations and cannot be deleted.");
         }
 
         dbContext.MovieSessions.Remove(session);
