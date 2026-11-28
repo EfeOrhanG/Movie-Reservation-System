@@ -13,4 +13,6 @@ public sealed record MovieRequest
     public decimal Rate { get; init; }
 
     public IFormFile? Image { get; init; }
+
+    public List<int> CategoryIds { get; init; } = [];
 }

@@ -21,16 +21,9 @@ public sealed class MoviesController(
     [ProducesResponseType<List<MovieResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<MovieResponse>>> GetAll(CancellationToken cancellationToken)
     {
-        var movies = await dbContext.Movies
+        var movies = await ProjectMovies(dbContext.Movies
             .AsNoTracking()
-            .OrderBy(movie => movie.Id)
-            .Select(movie => new MovieResponse(
-                movie.Id,
-                movie.Name,
-                movie.Description,
-                movie.ImagePath,
-                movie.Rate,
-                movie.CreatedAt))
+            .OrderBy(movie => movie.Id))
             .ToListAsync(cancellationToken);
 
         return Ok(movies);
@@ -58,17 +51,10 @@ public sealed class MoviesController(
         int id,
         CancellationToken cancellationToken)
     {
-        var movies = await dbContext.Movies
+        var movies = await ProjectMovies(dbContext.Movies
             .AsNoTracking()
             .Where(movie => movie.MovieCategories.Any(movieCategory => movieCategory.CategoryId == id))
-            .OrderBy(movie => movie.Id)
-            .Select(movie => new MovieResponse(
-                movie.Id,
-                movie.Name,
-                movie.Description,
-                movie.ImagePath,
-                movie.Rate,
-                movie.CreatedAt))
+            .OrderBy(movie => movie.Id))
             .ToListAsync(cancellationToken);
 
         return Ok(movies);
@@ -79,16 +65,9 @@ public sealed class MoviesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MovieResponse>> GetById(int id, CancellationToken cancellationToken)
     {
-        var movie = await dbContext.Movies
+        var movie = await ProjectMovies(dbContext.Movies
             .AsNoTracking()
-            .Where(movie => movie.Id == id)
-            .Select(movie => new MovieResponse(
-                movie.Id,
-                movie.Name,
-                movie.Description,
-                movie.ImagePath,
-                movie.Rate,
-                movie.CreatedAt))
+            .Where(movie => movie.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
 
         return movie is null ? NotFound() : Ok(movie);
@@ -103,6 +82,12 @@ public sealed class MoviesController(
         [FromForm] MovieRequest request,
         CancellationToken cancellationToken)
     {
+        var categories = await GetCategoriesAsync(request.CategoryIds, cancellationToken);
+        if (categories is null)
+        {
+            return InvalidCategories();
+        }
+
         var imageError = await ValidateImageAsync(request.Image, cancellationToken);
         if (imageError is not null)
         {
@@ -117,7 +102,10 @@ public sealed class MoviesController(
             ImagePath = imagePath ?? string.Empty,
             Rate = request.Rate,
             CreatedAt = DateTime.UtcNow,
-            IsDeleted = false
+            IsDeleted = false,
+            MovieCategories = categories
+                .Select(category => new MovieCategory { CategoryId = category.Id })
+                .ToList()
         };
 
         dbContext.Movies.Add(movie);
@@ -135,7 +123,7 @@ public sealed class MoviesController(
             }
         }
 
-        var response = ToResponse(movie);
+        var response = ToResponse(movie, categories);
         return CreatedAtAction(nameof(GetById), new { id = movie.Id }, response);
     }
 
@@ -158,6 +146,12 @@ public sealed class MoviesController(
             return NotFound();
         }
 
+        var categories = await GetCategoriesAsync(request.CategoryIds, cancellationToken);
+        if (categories is null)
+        {
+            return InvalidCategories();
+        }
+
         var imageError = await ValidateImageAsync(request.Image, cancellationToken);
         if (imageError is not null)
         {
@@ -169,6 +163,24 @@ public sealed class MoviesController(
         movie.Name = request.Name;
         movie.Description = request.Description;
         movie.Rate = request.Rate;
+        var requestedCategoryIds = categories.Select(category => category.Id).ToHashSet();
+        var existingCategoryLinks = await dbContext.MovieCategories
+            .Where(movieCategory => movieCategory.MovieId == movie.Id)
+            .ToListAsync(cancellationToken);
+        var existingCategoryIds = existingCategoryLinks
+            .Select(movieCategory => movieCategory.CategoryId)
+            .ToHashSet();
+        dbContext.MovieCategories.RemoveRange(existingCategoryLinks
+            .Where(movieCategory => !requestedCategoryIds.Contains(movieCategory.CategoryId)));
+        foreach (var category in categories.Where(category => !existingCategoryIds.Contains(category.Id)))
+        {
+            dbContext.MovieCategories.Add(new MovieCategory
+            {
+                MovieId = movie.Id,
+                CategoryId = category.Id
+            });
+        }
+
         if (newImagePath is not null)
         {
             movie.ImagePath = newImagePath;
@@ -216,8 +228,61 @@ public sealed class MoviesController(
         return NoContent();
     }
 
-    private static MovieResponse ToResponse(Movie movie) =>
-        new(movie.Id, movie.Name, movie.Description, movie.ImagePath, movie.Rate, movie.CreatedAt);
+    private static IQueryable<MovieResponse> ProjectMovies(IQueryable<Movie> movies) =>
+        movies.Select(movie => new MovieResponse(
+            movie.Id,
+            movie.Name,
+            movie.Description,
+            movie.ImagePath,
+            movie.Rate,
+            movie.CreatedAt,
+            movie.MovieCategories
+                .OrderBy(movieCategory => movieCategory.Category.Name)
+                .Select(movieCategory => new CategoryResponse(
+                    movieCategory.Category.Id,
+                    movieCategory.Category.Name,
+                    movieCategory.Category.CreatedAt))
+                .ToList()));
+
+    private static MovieResponse ToResponse(Movie movie, IReadOnlyList<Category> categories) =>
+        new(
+            movie.Id,
+            movie.Name,
+            movie.Description,
+            movie.ImagePath,
+            movie.Rate,
+            movie.CreatedAt,
+            categories
+                .OrderBy(category => category.Name)
+                .Select(category => new CategoryResponse(
+                    category.Id,
+                    category.Name,
+                    category.CreatedAt))
+                .ToList());
+
+    private async Task<List<Category>?> GetCategoriesAsync(
+        IReadOnlyCollection<int> categoryIds,
+        CancellationToken cancellationToken)
+    {
+        if (categoryIds.Count != categoryIds.Distinct().Count())
+        {
+            return null;
+        }
+
+        var categories = await dbContext.Categories
+            .Where(category => categoryIds.Contains(category.Id))
+            .ToListAsync(cancellationToken);
+
+        return categories.Count == categoryIds.Count ? categories : null;
+    }
+
+    private static ActionResult InvalidCategories() =>
+        new BadRequestObjectResult(new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Invalid categories",
+            Detail = "Every category ID must refer to an existing category and appear only once."
+        });
 
     private static ActionResult InvalidImage(string detail) =>
         new BadRequestObjectResult(new ProblemDetails

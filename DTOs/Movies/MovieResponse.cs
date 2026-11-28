@@ -1,3 +1,5 @@
+using MovieAPI.DTOs.Categories;
+
 namespace MovieAPI.DTOs.Movies;
 
 public sealed record MovieResponse(
@@ -6,4 +8,5 @@ public sealed record MovieResponse(
     string Description,
     string ImagePath,
     decimal Rate,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    IReadOnlyList<CategoryResponse> Categories);
